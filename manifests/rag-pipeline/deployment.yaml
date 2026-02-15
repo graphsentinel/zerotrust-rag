@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-pipeline
+  namespace: rag-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: rag-pipeline
+  template:
+    metadata:
+      labels:
+        app: rag-pipeline
+    spec:
+      containers:
+        - name: rag-pipeline
+          image: zerotrust-rag/rag-pipeline:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: LLM_PROVIDER
+              value: "ollama"          # ollama | openai
+            - name: LLM_URL
+              value: "http://ollama.rag-system.svc.cluster.local:11434"
+            - name: LLM_MODEL
+              value: "llama3.2:3b"
+            # - name: LLM_API_KEY     # Uncomment for OpenAI/external providers
+            #   value: "sk-..."
+            - name: CLASSIFIER_URL
+              value: "http://classifier.classifier-system.svc.cluster.local:8000"
+            - name: OPA_URL
+              value: "http://opa.policy-system.svc.cluster.local:8181"
+            - name: VECTOR_BACKEND
+              value: "chroma"
+            - name: CHROMA_HOST
+              value: "chromadb.vectordb-system.svc.cluster.local"
+            - name: CHROMA_PORT
+              value: "8000"
+            - name: CHROMA_PERSIST
+              value: "true"
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "2000m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-pipeline
+  namespace: rag-system
+spec:
+  selector:
+    app: rag-pipeline
+  ports:
+    - port: 8000
+      targetPort: 8000

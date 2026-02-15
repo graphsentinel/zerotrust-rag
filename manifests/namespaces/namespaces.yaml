@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rag-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: pipeline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: classifier-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: security
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: attacker-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: attacker
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: policy-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: policy
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vectordb-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: vectordb
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kgateway-system
+  labels:
+    app.kubernetes.io/part-of: zerotrust-rag
+    role: gateway

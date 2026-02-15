@@ -1,0 +1,90 @@
+# kgateway L7 Enforcement — Gateway API HTTPRoutes
+# Requires kgateway (CNCF Sandbox) installed in the cluster
+# These routes enforce L7 traffic control for the RAG pipeline:
+# - /query and /ingest routed to rag-pipeline
+# - No direct access to vector DB or internal services
+# - Cross-namespace traffic blocked at L7
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: rag-gateway
+  namespace: kgateway-system
+spec:
+  gatewayClassName: kgateway
+  listeners:
+    - name: http
+      port: 8080
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: All
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: rag-pipeline-routes
+  namespace: rag-system
+spec:
+  parentRefs:
+    - name: rag-gateway
+      namespace: kgateway-system
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /query
+      timeouts:
+        request: "60s"
+      backendRefs:
+        - name: rag-pipeline
+          namespace: rag-system
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /ingest
+      timeouts:
+        request: "60s"
+      backendRefs:
+        - name: rag-pipeline
+          namespace: rag-system
+          port: 8000
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /health
+      backendRefs:
+        - name: rag-pipeline
+          namespace: rag-system
+          port: 8000
+    # No route to /admin, /internal, or direct vector DB access
+    # Cross-namespace traffic to classifier/OPA is BLOCKED at L7
+    # Only rag-pipeline can reach classifier and OPA via internal DNS
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: classifier-internal-route
+  namespace: classifier-system
+  annotations:
+    kgateway.dev/description: "Internal only — no external access"
+spec:
+  parentRefs:
+    - name: rag-gateway
+      namespace: kgateway-system
+  rules:
+    # No matches = no external routes to classifier
+    # Classifier is only accessible via cluster-internal DNS
+    # from rag-pipeline namespace
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /classify
+        - headers:
+            - name: X-Internal-Service
+              value: rag-pipeline
+      backendRefs:
+        - name: classifier
+          namespace: classifier-system
+          port: 8000

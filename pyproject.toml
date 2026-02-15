@@ -1,0 +1,11 @@
+[project]
+name = "zerotrust-rag-poc"
+version = "0.1.0"
+description = "Zero-Trust RAG for MCP-Ready Pipelines: Retrieval-Time Defense with OPA and Classification"
+license = "Apache-2.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: tests requiring a running cluster",
+]
